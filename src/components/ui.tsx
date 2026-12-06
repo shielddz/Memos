@@ -1,8 +1,10 @@
 import { Image } from "expo-image";
 import { ArrowLeft, LucideIcon } from "lucide-react-native";
-import { forwardRef, ReactNode } from "react";
+import { forwardRef, ReactNode, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -17,6 +19,7 @@ import {
   TextInputProps,
   TextProps,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
@@ -430,21 +433,49 @@ export function Sheet({
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [progress] = useState(() => new Animated.Value(0));
+  // Stay mounted while the closing animation runs.
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const anim = Animated.timing(progress, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 240 : 180,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
+    anim.start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+    return () => anim.stop();
+  }, [visible, mounted, progress]);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,12,30,0.45)" }]}
-          onPress={onClose}
-          accessibilityLabel="Close"
-          accessibilityRole="button"
-        />
+        {/* The dimmed backdrop fades in place; only the panel slides. */}
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress }]}>
+          <Pressable
+            style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,12,30,0.45)" }]}
+            onPress={onClose}
+            accessibilityLabel="Close"
+            accessibilityRole="button"
+          />
+        </Animated.View>
         <View style={{ flex: 1 }} pointerEvents="box-none" />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { backgroundColor: c.surface, paddingBottom: insets.bottom + space.lg, borderColor: c.rule },
+            {
+              backgroundColor: c.surface,
+              paddingBottom: insets.bottom + space.lg,
+              borderColor: c.rule,
+              transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+            },
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: c.border }]} />
@@ -456,7 +487,7 @@ export function Sheet({
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.xs }}>
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
