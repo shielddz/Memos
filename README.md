@@ -61,8 +61,14 @@ address, for example `http://192.168.1.20:5230` (not `localhost`, which means th
 ### Install a real APK
 
 Option 1: GitHub Actions. Push to `main` on GitHub. The **Android APK** workflow
-([.github/workflows/android-apk.yml](.github/workflows/android-apk.yml)) builds an APK, which you can download from the run's
-Artifacts and install on the phone. It is signed with the debug key, which is fine for your own device.
+([.github/workflows/android-apk.yml](.github/workflows/android-apk.yml)) builds two APKs, which you can download from the run's
+Artifacts and install on the phone:
+
+- `memos-<version>-arm64.apk` (about 37 MB) is for 64-bit ARM phones, which is practically every phone from the last
+  eight years. Pixel 7 and later only run 64-bit apps, so this is the one to use on them.
+- `memos-<version>-universal.apk` (about 106 MB) also covers older 32-bit phones and x86 emulators.
+
+Both are signed with the debug key, which is fine for your own device.
 
 Option 2: Expo's cloud build service (needs a free Expo account):
 

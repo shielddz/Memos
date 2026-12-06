@@ -1,5 +1,7 @@
-# Builds an installable APK on every push to main (and on demand).
-# Download it from the run's "Artifacts" section and open it on your phone.
+# Builds two installable APKs on every push to main (and on demand):
+# - memos-<version>-arm64.apk: 64-bit ARM only, for practically every phone (Pixel 7 and later need nothing else)
+# - memos-<version>-universal.apk: every CPU type, including older 32-bit phones and x86 emulators
+# Download one from the run's "Artifacts" section and open it on your phone.
 # The APK is signed with the default debug key, which is fine for sideloading
 # onto your own device; use `eas build` or your own keystore for a store release.
 name: Android APK
@@ -33,11 +35,31 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build release APK
+      - name: Build universal APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Keep universal APK
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          mv android/app/build/outputs/apk/release/app-release.apk "dist/memos-$VERSION-universal.apk"
+
+      # Same build again for 64-bit ARM only; Gradle reuses most of the first build.
+      - name: Build arm64 APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          mv app/build/outputs/apk/release/app-release.apk "../dist/memos-$VERSION-arm64.apk"
+
+      # archive: false uploads the .apk itself, so the download is the file to install, not a zip.
       - uses: actions/upload-artifact@v7
         with:
-          name: memos-android-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: dist/memos-${{ env.VERSION }}-arm64.apk
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/memos-${{ env.VERSION }}-universal.apk
+          archive: false
