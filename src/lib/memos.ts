@@ -50,6 +50,10 @@ export function useMemoMutations() {
     onSuccess: (m, { paths }) => {
       patch(m);
       if (paths.some((p) => p === "state" || p === "pinned" || p === "visibility")) refresh();
+      // A content change (a ticked task, a new tag) can move the memo in or out of a filtered
+      // list such as "Open tasks". Mark every list stale so it reloads the next time it is shown,
+      // but leave the one on screen alone so the memo doesn't vanish mid-tap.
+      else void qc.invalidateQueries({ queryKey: [MEMOS], refetchType: "none" });
       refreshStats();
     },
     onError: () => refresh(),
