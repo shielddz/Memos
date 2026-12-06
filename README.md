@@ -225,3 +225,18 @@ tests/                   Unit, component and API tests (see tests/README.md)
 | `npm run test:api` | API tests against the local Memos server |
 
 See [tests/README.md](tests/README.md) for what each test folder covers and how to add tests.
+
+## License
+
+Copyright (c) 2026 Ilyes Yamoun.
+
+This app is free software: you can redistribute it and/or modify it under the terms of the
+[GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty;
+see the license for details.
+
+Parts with their own licenses:
+
+- The app icon is the Memos bird mark from [usememos/memos](https://github.com/usememos/memos), under the MIT License
+  (see [dev/brand/memos-mark.svg](dev/brand/memos-mark.svg)).
+- The Literata and Atkinson Hyperlegible fonts are under the SIL Open Font License 1.1.
