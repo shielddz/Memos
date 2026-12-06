@@ -21,8 +21,9 @@ export default function Home() {
   const base = `creator == ${celString(me.name)} && parent == null`;
   const filter = view ? `${base} && (${view.filter})` : base;
 
+  // Fixed above the list so the title and view chips stay put while memos scroll.
   const header = (
-    <View style={{ paddingTop: insets.top }}>
+    <View style={{ paddingTop: insets.top, backgroundColor: c.paper, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.rule }}>
       <View style={styles.top}>
         <T
           accessibilityRole="header"
@@ -55,10 +56,10 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
+      {header}
       <MemoStream
         filter={filter}
         orderBy="pinned desc, create_time desc"
-        header={header}
         bottomInset={TOUCH + space.xl}
         empty={
           view ? (
