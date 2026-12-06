@@ -3,7 +3,7 @@
  * may have left (or joined) must reload. Regression: ticking the last open task kept the
  * memo in "Open tasks" until the app restarted.
  */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 import { ReactNode } from "react";
 import { api, Memo } from "@/lib/api";
@@ -24,6 +24,10 @@ const memo = (id: string, content: string, extra: Partial<Memo> = {}): Memo => (
 const ALL = [MEMOS, "list", "creator == users/demo", "NORMAL", "pinned desc, create_time desc"];
 const OPEN_TASKS = [MEMOS, "list", "creator == users/demo && has_incomplete_tasks == true", "NORMAL", "pinned desc, create_time desc"];
 const DETAIL = [MEMOS, "detail", "memos/1"];
+
+// React Query normally tells components about a finished mutation on a setTimeout(0), which can
+// land after act() has closed and log "not wrapped in act". Deliver it synchronously instead.
+notifyManager.setScheduler((callback) => callback());
 
 let qc: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
