@@ -1,7 +1,6 @@
 /**
- * Two test projects:
- * - app: unit and component tests (tests/unit, tests/components). Fast, no server. `npm test`
- * - api: talks to a real Memos server (tests/api), see tests/README.md. `npm run test:api`
+ * Unit and component tests (tests/unit, tests/components): fast, no server. `npm test`
+ * The API tests have their own config, tests/api/jest.config.js. `npm run test:api`
  */
 const transformIgnorePatterns = [
   "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|standard-navigation|lucide-react-native|marked|@tanstack/.*)",
@@ -14,24 +13,9 @@ const moduleNameMapper = {
 
 /** @type {import('jest').Config} */
 module.exports = {
-  projects: [
-    {
-      displayName: "app",
-      preset: "jest-expo",
-      testMatch: ["<rootDir>/tests/unit/**/*.test.ts?(x)", "<rootDir>/tests/components/**/*.test.ts?(x)"],
-      setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],
-      transformIgnorePatterns,
-      moduleNameMapper,
-    },
-    {
-      displayName: "api",
-      // Plain Node with its real fetch: the jest-expo preset mocks fetch, which these tests need.
-      testEnvironment: "node",
-      transform: { "\\.[jt]sx?$": ["babel-jest", { presets: ["babel-preset-expo"] }] },
-      testMatch: ["<rootDir>/tests/api/**/*.test.ts"],
-      transformIgnorePatterns,
-      moduleNameMapper,
-      testTimeout: 20000,
-    },
-  ],
+  preset: "jest-expo",
+  testMatch: ["<rootDir>/tests/unit/**/*.test.ts?(x)", "<rootDir>/tests/components/**/*.test.ts?(x)"],
+  setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],
+  transformIgnorePatterns,
+  moduleNameMapper,
 };

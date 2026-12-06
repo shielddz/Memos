@@ -54,10 +54,10 @@
     "lint": "expo lint",
     "dev:server": "docker compose -f dev/docker-compose.yml up -d",
     "dev:seed": "node dev/seed.mjs",
-    "test": "jest --selectProjects app --",
-    "test:watch": "jest --selectProjects app --watch --",
-    "test:api": "jest --selectProjects api --runInBand --",
-    "test:all": "jest --runInBand --"
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:api": "jest --config tests/api/jest.config.js --runInBand",
+    "test:all": "npm test && npm run test:api"
   },
   "private": true
 }
