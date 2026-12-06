@@ -236,7 +236,9 @@ function Editor({
           accessibilityLabel="Memo text"
           textAlignVertical="top"
           style={{
-            minHeight: 220,
+            // Fill the free space so tapping anywhere below the text lands in the editor.
+            flexGrow: 1,
+            minHeight: 160,
             fontFamily: fonts.body,
             fontSize: type.lead,
             lineHeight: type.lead * 1.55,
