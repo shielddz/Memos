@@ -1,8 +1,10 @@
 import { InfiniteData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, Memo, User } from "./api";
 import { useMe } from "./auth";
+import { notify } from "./confirm";
 import { celString } from "./format";
 import { MEMOS } from "./query";
+import { toggleTask } from "./tasks";
 
 type Page = { memos?: Memo[]; nextPageToken?: string };
 
@@ -82,6 +84,57 @@ export function useMemoMutations() {
   });
 
   return { update, remove, react, refresh };
+}
+
+/**
+ * Checklist taps waiting to be saved, by memo name. `content` is the memo as the user last saw
+ * it, with every tap applied; `saving` is true while a request for that memo is in flight.
+ */
+const pendingTasks = new Map<string, { content: string; saving: boolean }>();
+
+/** True while ticks on this memo are still being saved (for tests). */
+export const isSavingTasks = (name: string) => pendingTasks.has(name);
+
+/**
+ * Ticks a checklist item. Rapid taps must all stick, even on a slow server, so:
+ * - each tap is applied to the newest local content (not the last copy the server sent back),
+ *   and shown at once;
+ * - only one save per memo is in flight; taps made meanwhile go out together in the next save;
+ * - a server reply is only shown when no newer tap is waiting, so the boxes never flicker back.
+ */
+export function useToggleTask() {
+  const qc = useQueryClient();
+  const patch = usePatchMemoCache();
+
+  const save = async (memo: Memo, pending: { content: string; saving: boolean }) => {
+    pending.saving = true;
+    try {
+      for (;;) {
+        const sent = pending.content;
+        const saved = await api.updateMemo({ name: memo.name, content: sent }, ["content"]);
+        if (pending.content === sent) {
+          pendingTasks.delete(memo.name);
+          patch(saved);
+          break;
+        }
+      }
+      // Same as any content edit: filtered lists such as "Open tasks" reload next time they show.
+      void qc.invalidateQueries({ queryKey: [MEMOS], refetchType: "none" });
+      void qc.invalidateQueries({ queryKey: ["stats"] });
+    } catch (e) {
+      pendingTasks.delete(memo.name);
+      void qc.invalidateQueries({ queryKey: [MEMOS] });
+      notify("Couldn't save the checklist", (e as Error).message);
+    }
+  };
+
+  return (memo: Memo, index: number) => {
+    const pending = pendingTasks.get(memo.name) ?? { content: memo.content, saving: false };
+    pending.content = toggleTask(pending.content, index);
+    pendingTasks.set(memo.name, pending);
+    patch({ ...memo, content: pending.content });
+    if (!pending.saving) void save(memo, pending);
+  };
 }
 
 /** Users are looked up by resource name and cached for the session. */

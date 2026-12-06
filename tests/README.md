@@ -5,7 +5,7 @@ Run these before and after every change. A new feature should come with a test i
 | Folder | What it covers | Needs | Command |
 | --- | --- | --- | --- |
 | `unit/` | Plain functions in `src/lib`: tags, tasks, dates, the API client (with a fake `fetch`), the palette's contrast | Nothing | `npm test` |
-| `components/` | Components and hooks rendered with React Native Testing Library: Markdown, the bottom sheet, the memo cache | Nothing | `npm test` |
+| `components/` | Components and hooks rendered with React Native Testing Library: Markdown, the bottom sheet, the memo cache, checklist ticks | Nothing | `npm test` |
 | `api/` | The app's API client against a real Memos server: sign-in, tags, the Open tasks filter, pin, archive, delete, comments, reactions | The Docker server in `dev/` | `npm run test:api` |
 
 ```bash

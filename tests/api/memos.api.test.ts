@@ -100,6 +100,25 @@ describe("memos", () => {
     await api.deleteMemo(memo.name);
     await expect(api.getMemo(memo.name)).rejects.toMatchObject({ code: "not_found" });
   });
+
+  // Why the app saves checklist ticks one at a time per memo (useToggleTask): the server
+  // rejects an update that overlaps another update of the same memo.
+  it("rejects overlapping updates of one memo but accepts them one after another", async () => {
+    const memo = await checklist();
+    const save = (i: number) => api.updateMemo({ name: memo.name, content: toggleTask(memo.content, i) }, ["content"]);
+
+    const results = await Promise.allSettled([0, 1, 2, 0, 1, 2].map(save));
+    const rejected = results.filter((r) => r.status === "rejected").map((r) => (r as PromiseRejectedResult).reason);
+    expect(rejected.length).toBeGreaterThan(0);
+    expect(rejected[0]).toMatchObject({ code: "failed_precondition" });
+
+    let content = memo.content;
+    for (const i of [0, 2]) {
+      content = toggleTask(content, i);
+      await api.updateMemo({ name: memo.name, content }, ["content"]);
+    }
+    expect((await api.getMemo(memo.name)).content).toBe(content);
+  });
 });
 
 describe("comments and reactions", () => {

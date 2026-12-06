@@ -25,8 +25,7 @@ import { api, getSession, Memo, memoId, Visibility } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { confirm, notify } from "@/lib/confirm";
 import { relativeTime, timeLabel } from "@/lib/format";
-import { displayName, useMemoMutations, useUser } from "@/lib/memos";
-import { toggleTask } from "@/lib/tasks";
+import { displayName, useMemoMutations, useToggleTask, useUser } from "@/lib/memos";
 import { fonts, space, TOUCH, useTheme } from "@/lib/theme";
 import { AttachmentGrid } from "./Attachments";
 import Markdown from "./Markdown";
@@ -53,7 +52,8 @@ type Props = {
 function MemoItem({ memo, showCreator, detail, dense }: Props) {
   const c = useTheme();
   const me = useMe();
-  const { update, react } = useMemoMutations();
+  const { react } = useMemoMutations();
+  const toggle = useToggleTask();
   const [menu, setMenu] = useState(false);
   const [picker, setPicker] = useState(false);
   const creator = useUser(showCreator ? memo.creator : undefined).data;
@@ -66,7 +66,7 @@ function MemoItem({ memo, showCreator, detail, dense }: Props) {
   const onToggleTask = canEdit
     ? (i: number) => {
         void Haptics.selectionAsync();
-        update.mutate({ memo: { ...memo, content: toggleTask(memo.content, i) }, paths: ["content"] });
+        toggle(memo, i);
       }
     : undefined;
 
