@@ -99,5 +99,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS.txt \
-            --title "Memos for Android $VERSION" \
+            --title "$GITHUB_REF_NAME" \
             --generate-notes
