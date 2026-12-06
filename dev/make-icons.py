@@ -1,50 +1,46 @@
-"""Generates the app icon set: a highlighter swipe with a serif "m" on blue-black ink.
+"""Generates the app icon set from the Memos bird mark (dev/brand/memos-mark.svg),
+in the same sage and pine colors as the Memos web app icon. Needs rsvg-convert.
 
     python3 dev/make-icons.py
 """
-from PIL import Image, ImageDraw, ImageFont
+import re
+import subprocess
+from io import BytesIO
 
-INK = (30, 38, 80, 255)
-HL = (243, 212, 59, 255)
-FONT = "node_modules/@expo-google-fonts/literata/700Bold/Literata_700Bold.ttf"
+from PIL import Image
 
+SAGE = "#B9C9BA"
+PINE = "#253B36"
+PAPER = "#F5F6FA"
+PAPER_DARK = "#131628"
 
-def mark(size, scale, fg=INK, hl=HL, bg=None):
-    img = Image.new("RGBA", (size * 4, size * 4), bg or (0, 0, 0, 0))
-    s = size * 4
-    # Highlighter swipe, slightly tilted with uneven ends.
-    swipe = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(swipe)
-    w, h = s * 0.62 * scale, s * 0.30 * scale
-    x0, y0 = (s - w) / 2, s * 0.5 - h * 0.35
-    d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=h * 0.22, fill=hl)
-    swipe = swipe.rotate(4, resample=Image.BICUBIC, center=(s / 2, s / 2))
-    img.alpha_composite(swipe)
-    d = ImageDraw.Draw(img)
-    font = ImageFont.truetype(FONT, int(s * 0.62 * scale))
-    bbox = d.textbbox((0, 0), "m", font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    d.text(((s - tw) / 2 - bbox[0], s * 0.5 - th * 0.62 - bbox[1]), "m", font=font, fill=fg)
-    return img.resize((size, size), Image.LANCZOS)
+MARK = open("dev/brand/memos-mark.svg").read()
+PATH = re.search(r"<g transform.*</g>", MARK, re.S).group(0)
 
 
-def solid(size, color):
-    return Image.new("RGBA", (size, size), color)
+def render(size, scale, fg, bg=None):
+    """The mark centered on a square canvas, `scale` relative to the original logo."""
+    rect = f'<rect width="512" height="512" fill="{bg}"/>' if bg else ""
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="{size}" height="{size}">{rect}'
+        f'<g fill="{fg}" transform="translate(256 256) scale({scale}) translate(-256 -256)">{PATH}</g></svg>'
+    )
+    png = subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True).stdout
+    return Image.open(BytesIO(png)).convert("RGBA")
 
 
-icon = solid(1024, INK)
-icon.alpha_composite(mark(1024, 1.0, fg=(255, 255, 255, 255)))
-icon.convert("RGB").save("assets/icon.png")
+# Full-bleed icon (iOS, Play listing), same proportions as the Memos web icon.
+render(1024, 0.97, PINE, SAGE).convert("RGB").save("assets/icon.png")
 
-# Adaptive icon: keep the mark inside the 66% safe zone.
-mark(1024, 0.66, fg=(255, 255, 255, 255)).save("assets/android-icon-foreground.png")
-solid(1024, INK).save("assets/android-icon-background.png")
-mono = mark(1024, 0.66, fg=(0, 0, 0, 0), hl=(255, 255, 255, 255))
-mono.save("assets/android-icon-monochrome.png")
+# Android adaptive icon: the launcher masks to a circle or squircle, so keep the
+# mark inside the central 66% safe zone.
+render(1024, 0.64, PINE).save("assets/android-icon-foreground.png")
+Image.new("RGBA", (1024, 1024), SAGE).save("assets/android-icon-background.png")
+render(1024, 0.64, "#FFFFFF").save("assets/android-icon-monochrome.png")
 
-mark(1024, 0.8, fg=INK).save("assets/splash-icon.png")
-fav = solid(192, INK)
-fav.alpha_composite(mark(192, 1.0, fg=(255, 255, 255, 255)))
-fav.resize((48, 48), Image.LANCZOS).save("assets/favicon.png")
+# Splash marks sit on the app's own paper colors.
+render(1024, 0.9, PINE).save("assets/splash-icon.png")
+render(1024, 0.9, SAGE).save("assets/splash-icon-dark.png")
+
+render(192, 0.97, PINE, SAGE).resize((48, 48), Image.LANCZOS).save("assets/favicon.png")
 print("icons written")
-mark(1024, 0.8, fg=(255, 255, 255, 255)).save("assets/splash-icon-dark.png")

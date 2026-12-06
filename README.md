@@ -36,6 +36,10 @@ selected state. Memo text is set in **Literata**, a serif designed for long read
 Hyperlegible**. Touch targets are at least 48dp, every icon button has a spoken label, and all text meets WCAG 4.5:1
 contrast in both light and dark themes.
 
+The app icon is the Memos bird mark in the sage and pine of the Memos web icon, taken from
+[usememos/memos](https://github.com/usememos/memos) (MIT License) and kept in [dev/brand/memos-mark.svg](dev/brand/memos-mark.svg).
+Regenerate the icon set with `python3 dev/make-icons.py` (needs `rsvg-convert`).
+
 ## Run it on your phone
 
 Requirements: Node 22.13+ (or 24.3+ / 26+), the Memos server reachable from your phone (same Wi-Fi), and either Expo Go
@@ -66,11 +70,20 @@ Option 2: Expo's cloud build service (needs a free Expo account):
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-Option 3: build locally with Android Studio and the Android SDK installed:
+Option 3: build locally with JDK 17 and the Android SDK (platform 36, build tools 36, NDK 27). Point
+`JAVA_HOME` and `ANDROID_HOME` at them, generate the native project, then build:
 
 ```bash
-npx expo run:android --variant release
+npx expo prebuild --platform android --clean --no-install
 ```
+
+```bash
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Leaving out
+`-PreactNativeArchitectures` builds a universal APK for every CPU type (about 106 MB instead of 37 MB). Release
+builds are signed with Expo's template debug key, so each new build installs over the previous one.
 
 The app allows plain `http://` connections (`usesCleartextTraffic`) so it can reach a Memos server on your home network
 without TLS.

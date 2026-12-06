@@ -15,7 +15,7 @@
     "android": {
       "package": "app.memosmobile.client",
       "adaptiveIcon": {
-        "backgroundColor": "#1E2650",
+        "backgroundColor": "#B9C9BA",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
