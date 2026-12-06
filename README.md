@@ -125,6 +125,7 @@ src/lib/api.ts           Typed Memos API client (Connect JSON over fetch)
 src/lib/auth.tsx         Session, sign-in, token storage
 src/lib/theme.ts         Palette, type scale, spacing
 dev/                     Docker Compose server, seed script, icon generator
+tests/                   Unit, component and API tests (see tests/README.md)
 ```
 
 ## Scripts
@@ -136,3 +137,7 @@ dev/                     Docker Compose server, seed script, icon generator
 | `npm run lint` | ESLint |
 | `npm run dev:server` | Start the local Memos server |
 | `npm run dev:seed` | Add sample data to it |
+| `npm test` | Unit and component tests (no server needed) |
+| `npm run test:api` | API tests against the local Memos server |
+
+See [tests/README.md](tests/README.md) for what each test folder covers and how to add tests.

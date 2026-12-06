@@ -37,7 +37,7 @@ export const light: Palette = {
   onInk: "#FFFFFF",
   link: "#3A4ECF",
   danger: "#B3261E",
-  done: "#6F7698",
+  done: "#666D8F",
 };
 
 export const dark: Palette = {

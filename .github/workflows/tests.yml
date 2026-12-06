@@ -1,0 +1,44 @@
+# Runs on every push and pull request:
+# - checks: lint, typecheck, and the unit and component tests (no server needed)
+# - api: starts Memos from dev/docker-compose.yml, seeds it, and runs tests/api against it
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start Memos
+        run: |
+          docker compose -f dev/docker-compose.yml up -d
+          for i in $(seq 60); do curl -sf http://localhost:5230/api/instance/profile && break; sleep 2; done
+      - run: npm run dev:seed
+      - run: npm run test:api -- --ci
+      - name: Memos logs
+        if: failure()
+        run: docker compose -f dev/docker-compose.yml logs
