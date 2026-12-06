@@ -15,7 +15,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -29,13 +29,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AttachmentGrid } from "@/components/Attachments";
 import { VISIBILITY } from "@/components/MemoItem";
-import { Button, Chip, ErrorNote, IconButton, Loading, Screen, Sheet, SheetItem, T } from "@/components/ui";
+import { Button, Chip, ErrorNote, IconButton, Loading, Screen, Sheet, SheetItem, T, Tag } from "@/components/ui";
 import { api, Attachment, Location as MemoLocation, Memo, MemoRelation, memoId, Space, Visibility } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { confirm, notify } from "@/lib/confirm";
 import { pickFiles, pickPhotos, takePhoto } from "@/lib/files";
 import { celString } from "@/lib/format";
+import { useMyStats } from "@/lib/memos";
 import { MEMOS } from "@/lib/query";
+import { appendTag, tagsIn } from "@/lib/tags";
 import { fonts, space, TOUCH, type, useTheme } from "@/lib/theme";
 import { goBack } from "@/lib/nav";
 
@@ -99,6 +101,24 @@ function Editor({
   const [uploading, setUploading] = useState(template === "photo");
   const [sheet, setSheet] = useState<null | "visibility" | "attach" | "link" | "space">(null);
   const input = useRef<TextInputInstance>(null);
+
+  // Tags you've used before, most used first, minus the ones already in this memo.
+  const stats = useMyStats();
+  const used = useMemo(() => tagsIn(content), [content]);
+  const suggestedTags = Object.entries(stats.data?.tagCounts ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([t]) => t)
+    .filter((t) => !used.has(t.toLowerCase()));
+
+  const addTag = (tag: string) => {
+    const next = appendTag(content, tag);
+    setContent(next);
+    setSelection({ start: next.length, end: next.length });
+    if (Platform.OS === "web") {
+      const el = input.current as unknown as { setSelectionRange?: (a: number, b: number) => void } | null;
+      requestAnimationFrame(() => el?.setSelectionRange?.(next.length, next.length));
+    }
+  };
 
   const attach = async (fn: () => Promise<Attachment[]>) => {
     setSheet(null);
@@ -275,6 +295,21 @@ function Editor({
           </View>
         )}
       </ScrollView>
+
+      {suggestedTags.length > 0 && (
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="always"
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Suggested tags"
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={styles.suggestions}
+        >
+          {suggestedTags.map((t) => (
+            <Tag key={t} tag={t} label={`Add tag ${t}`} onPress={() => addTag(t)} />
+          ))}
+        </ScrollView>
+      )}
 
       <View style={[styles.toolbar, { borderTopColor: c.rule, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center" }}>
@@ -465,7 +500,14 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xs,
     paddingRight: space.lg,
-    minHeight: 56,
+    paddingTop: space.sm,
+    minHeight: 56 + space.sm,
+  },
+  suggestions: {
+    alignItems: "center",
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
   toolbar: {
     flexDirection: "row",

@@ -212,12 +212,23 @@ export const Field = forwardRef<TextInputInstance, TextInputProps & { label: str
 // ---------- Tags ----------
 
 /** Tags are drawn as a highlighter swipe across the word, not as pills. */
-export function Tag({ tag, onPress, selected }: { tag: string; onPress?: () => void; selected?: boolean }) {
+export function Tag({
+  tag,
+  onPress,
+  selected,
+  label,
+}: {
+  tag: string;
+  onPress?: () => void;
+  selected?: boolean;
+  /** Spoken label; defaults to "Tag <name>". */
+  label?: string;
+}) {
   const c = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Tag ${tag}`}
+      accessibilityLabel={label ?? `Tag ${tag}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       hitSlop={{ top: 10, bottom: 10 }}

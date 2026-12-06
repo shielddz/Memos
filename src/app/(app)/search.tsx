@@ -1,13 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { Search as SearchIcon, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import MemoStream from "@/components/MemoStream";
 import { Chip, Empty, IconButton, Screen, T, Tag } from "@/components/ui";
-import { api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { celString } from "@/lib/format";
+import { useMyStats } from "@/lib/memos";
 import { fonts, space, TOUCH, type, useTheme } from "@/lib/theme";
 
 const QUICK = [
@@ -30,10 +29,7 @@ export default function Search() {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | undefined>(params.tag);
   const [quick, setQuick] = useState<string[]>([]);
-  const stats = useQuery({
-    queryKey: ["stats", "tags", me.name],
-    queryFn: () => api.userStats(me.name, `creator == ${celString(me.name)} && parent == null`),
-  });
+  const stats = useMyStats();
 
   // Search as you type, after a short pause.
   useEffect(() => {

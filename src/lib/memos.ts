@@ -1,5 +1,7 @@
 import { InfiniteData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, Memo, User } from "./api";
+import { useMe } from "./auth";
+import { celString } from "./format";
 import { MEMOS } from "./query";
 
 type Page = { memos?: Memo[]; nextPageToken?: string };
@@ -89,3 +91,12 @@ export function useUser(name?: string) {
 }
 
 export const displayName = (u?: User | null, fallback = "") => u?.displayName || u?.username || fallback;
+
+/** Stats for the signed-in user's own top-level memos (tag counts, activity). Shared cache. */
+export function useMyStats() {
+  const me = useMe();
+  return useQuery({
+    queryKey: ["stats", MEMOS, me.name],
+    queryFn: () => api.userStats(me.name, `creator == ${celString(me.name)} && parent == null`),
+  });
+}

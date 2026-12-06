@@ -5,6 +5,7 @@ import { marked, Token, Tokens } from "marked";
 import { Fragment, memo, ReactNode, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextStyle, View } from "react-native";
 import { authHeaders, getSession } from "@/lib/api";
+import { TAG_RE } from "@/lib/tags";
 import { fonts, Palette, space, type, useTheme } from "@/lib/theme";
 
 type Props = {
@@ -15,7 +16,6 @@ type Props = {
   dense?: boolean;
 };
 
-const TAG_RE = /(^|[\s(（])#([\p{L}\p{N}_\-/]+)/gu;
 
 const unescape = (s: string) =>
   s

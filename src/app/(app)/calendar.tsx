@@ -1,14 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import MemoStream from "@/components/MemoStream";
 import { Empty, IconButton, Screen, T } from "@/components/ui";
-import { api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { celString, dayKey } from "@/lib/format";
-import { MEMOS } from "@/lib/query";
+import { useMyStats } from "@/lib/memos";
 import { fonts, space, useTheme } from "@/lib/theme";
 
 const parseDay = (k: string) => {
@@ -25,10 +23,7 @@ export default function Calendar() {
     const d = parseDay(params.day ?? dayKey(new Date().toISOString()));
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const stats = useQuery({
-    queryKey: ["stats", MEMOS, me.name],
-    queryFn: () => api.userStats(me.name, `creator == ${celString(me.name)} && parent == null`),
-  });
+  const stats = useMyStats();
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of stats.data?.memoCreatedTimestamps ?? []) m.set(dayKey(t), (m.get(dayKey(t)) ?? 0) + 1);

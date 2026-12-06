@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
   Archive,
@@ -13,20 +12,16 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Heatmap from "@/components/Heatmap";
 import { Avatar, Row, Section, T, Tag } from "@/components/ui";
-import { api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { formatBytes } from "@/lib/format";
-import { MEMOS } from "@/lib/query";
+import { useMyStats } from "@/lib/memos";
 import { fonts, space, type, useTheme } from "@/lib/theme";
 
 export default function You() {
   const c = useTheme();
   const me = useMe();
   const insets = useSafeAreaInsets();
-  const stats = useQuery({
-    queryKey: ["stats", MEMOS, me.name],
-    queryFn: () => api.userStats(me.name, `creator == "${me.name}" && parent == null`),
-  });
+  const stats = useMyStats();
   const s = stats.data;
   const tags = Object.entries(s?.tagCounts ?? {}).sort((a, b) => b[1] - a[1]);
 
