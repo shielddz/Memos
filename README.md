@@ -68,7 +68,9 @@ Artifacts and install on the phone:
   eight years. Pixel 7 and later only run 64-bit apps, so this is the one to use on them.
 - `memos-<version>-universal.apk` (about 106 MB) also covers older 32-bit phones and x86 emulators.
 
-Both are signed with the debug key, which is fine for your own device.
+Both are signed with the debug key, which is fine for testing on your own device. For APKs to share, use a
+[release](#publishing-a-release): those are signed with your own key. The two keys differ, so a test build won't
+install over a release build (or the other way round) without uninstalling first.
 
 Option 2: Expo's cloud build service (needs a free Expo account):
 
@@ -93,6 +95,52 @@ builds are signed with Expo's template debug key, so each new build installs ove
 
 The app allows plain `http://` connections (`usesCleartextTraffic`) so it can reach a Memos server on your home network
 without TLS.
+
+## Publishing a release
+
+Pushing a tag such as `v1.1.0` runs the **Release** workflow ([.github/workflows/release.yml](.github/workflows/release.yml)).
+It builds both APKs, signs them with your release key and publishes them on the repository's Releases page with
+generated notes and a `SHA256SUMS.txt`.
+
+### One-time setup: the signing key
+
+Android identifies an app's updates by its signing key, and the key can never change: lose it and nobody can update
+the app without uninstalling it first. Create it once, outside the project, with the JDK's `keytool` (an ECDSA P-256
+key; `keytool` asks for a password and the name to put in the certificate, which is public):
+
+```bash
+mkdir -p ~/keys
+```
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/memos-release.jks -alias memos -keyalg EC -groupname secp256r1 -validity 10000
+```
+
+Back up `memos-release.jks` and its password (a password manager is a good place). Then add three repository secrets
+in **Settings > Secrets and variables > Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | The output of `base64 -w0 ~/keys/memos-release.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
+| `ANDROID_KEY_ALIAS` | `memos` |
+
+### Each release
+
+1. In [app.json](app.json), raise `expo.version` (for example `1.0.0` to `1.1.0`) and `expo.android.versionCode` by
+   one. Android refuses to install an APK whose `versionCode` is lower than the installed one.
+2. Commit, push, then tag that commit with the same version and push the tag:
+
+   ```bash
+   git tag v1.1.0
+   ```
+
+   ```bash
+   git push origin v1.1.0
+   ```
+
+The workflow stops with an error if the tag doesn't match `app.json` or a secret is missing. The release appears under
+**Releases** when the build finishes (about 25 minutes).
 
 ## Local test server
 

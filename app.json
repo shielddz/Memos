@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "app.memosmobile.client",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#B9C9BA",
         "foregroundImage": "./assets/android-icon-foreground.png",
