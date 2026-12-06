@@ -4,6 +4,25 @@ A React Native (Expo) client for a self-hosted [Memos](https://github.com/usemem
 Targets **Memos 26.x** (tested against `neosmemo/memos:stable`, version 26.11.3), which speaks the new unversioned API
 (`/memos.api.*` Connect procedures; the old `/api/v1` routes are gone).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Memos timeline with a pinned grocery checklist, saved views and today's memos"><br>Timeline</td>
+    <td align="center"><img src="docs/screenshots/memo.png" width="200" alt="A memo with a checklist, an attached file and a comment"><br>Memo and comments</td>
+    <td align="center"><img src="docs/screenshots/compose.png" width="200" alt="Writing a new memo with a checklist and tag suggestions"><br>Writing</td>
+    <td align="center"><img src="docs/screenshots/search.png" width="200" alt="Search filtered by the work tag, with property filters and all tags"><br>Search and tags</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/calendar.png" width="200" alt="Month calendar with dots on days that have memos"><br>Calendar</td>
+    <td align="center"><img src="docs/screenshots/inbox.png" width="200" alt="Inbox with comment notifications and a space invitation"><br>Inbox</td>
+    <td align="center"><img src="docs/screenshots/explore.png" width="200" alt="Explore feed of memos visible on the server, with reactions"><br>Explore</td>
+    <td align="center"><img src="docs/screenshots/memo-dark.png" width="200" alt="A memo with reactions and a comment in the dark theme"><br>Dark theme</td>
+  </tr>
+</table>
+
+Taken from the web build at phone size with the sample data from [dev/seed.mjs](dev/seed.mjs).
+
 ## Features
 
 | Area | What you can do |
@@ -168,6 +187,13 @@ You can also run the app in a browser against the test server:
 npx expo start --web
 ```
 
+To retake the README screenshots after a UI change, run the web app, seed a freshly reset server, then run
+[dev/screenshots.mjs](dev/screenshots.mjs). It drives headless Chromium at phone size and writes `docs/screenshots/`:
+
+```bash
+node dev/screenshots.mjs
+```
+
 ## Project layout
 
 ```text
@@ -181,7 +207,8 @@ src/components/          Markdown renderer, memo item, stream, attachments, heat
 src/lib/api.ts           Typed Memos API client (Connect JSON over fetch)
 src/lib/auth.tsx         Session, sign-in, token storage
 src/lib/theme.ts         Palette, type scale, spacing
-dev/                     Docker Compose server, seed script, icon generator
+dev/                     Docker Compose server, seed script, icon generator, screenshot script
+docs/screenshots/        README screenshots
 tests/                   Unit, component and API tests (see tests/README.md)
 ```
 
