@@ -1,0 +1,15 @@
+# Local Memos server for developing and testing the mobile app.
+#   docker compose -f dev/docker-compose.yml up -d
+#   node dev/seed.mjs          # create a demo account and sample memos
+services:
+  memos:
+    image: neosmemo/memos:stable
+    container_name: memos-dev
+    restart: unless-stopped
+    ports:
+      - "5230:5230"
+    volumes:
+      - memos-data:/var/opt/memos
+
+volumes:
+  memos-data:

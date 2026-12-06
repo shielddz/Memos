@@ -1,0 +1,91 @@
+import { InfiniteData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, Memo, User } from "./api";
+import { MEMOS } from "./query";
+
+type Page = { memos?: Memo[]; nextPageToken?: string };
+
+/** Replace or drop a memo everywhere it is cached, so lists update without a refetch. */
+export function usePatchMemoCache() {
+  const qc = useQueryClient();
+  return (memo: Memo, opts: { remove?: boolean } = {}) => {
+    qc.setQueriesData<unknown>({ queryKey: [MEMOS] }, (data: any) => {
+      if (!data) return data;
+      if (data.pages) {
+        const inf = data as InfiniteData<Page>;
+        return {
+          ...inf,
+          pages: inf.pages.map((p) => ({
+            ...p,
+            memos: opts.remove
+              ? p.memos?.filter((m) => m.name !== memo.name)
+              : p.memos?.map((m) => (m.name === memo.name ? memo : m)),
+          })),
+        };
+      }
+      if (Array.isArray(data)) {
+        return opts.remove ? data.filter((m: Memo) => m.name !== memo.name) : data.map((m: Memo) => (m.name === memo.name ? memo : m));
+      }
+      if (data.name === memo.name) return opts.remove ? undefined : memo;
+      return data;
+    });
+  };
+}
+
+export function useMemoMutations() {
+  const qc = useQueryClient();
+  const patch = usePatchMemoCache();
+  const refresh = () => qc.invalidateQueries({ queryKey: [MEMOS] });
+  const refreshStats = () => qc.invalidateQueries({ queryKey: ["stats"] });
+
+  const update = useMutation({
+    mutationFn: ({ memo, paths }: { memo: Partial<Memo> & { name: string }; paths: string[] }) =>
+      api.updateMemo(memo, paths),
+    onMutate: ({ memo }) => {
+      // Optimistic for quick toggles (tasks, pin).
+      const current = qc.getQueryData<Memo>([MEMOS, "detail", memo.name]);
+      if (current) patch({ ...current, ...memo } as Memo);
+    },
+    onSuccess: (m, { paths }) => {
+      patch(m);
+      if (paths.some((p) => p === "state" || p === "pinned" || p === "visibility")) refresh();
+      refreshStats();
+    },
+    onError: () => refresh(),
+  });
+
+  const remove = useMutation({
+    mutationFn: (memo: Memo) => api.deleteMemo(memo.name).then(() => memo),
+    onSuccess: (m) => {
+      patch(m, { remove: true });
+      refresh();
+      refreshStats();
+    },
+  });
+
+  const react = useMutation({
+    mutationFn: async ({ memo, emoji, me }: { memo: Memo; emoji: string; me: string }) => {
+      const mine = memo.reactions?.find((r) => r.creator === me && r.reactionType === emoji);
+      if (mine) await api.deleteReaction(mine.name);
+      else await api.upsertReaction(memo.name, emoji);
+      return api.getMemo(memo.name);
+    },
+    onSuccess: (m) => {
+      patch(m);
+      qc.setQueryData([MEMOS, "detail", m.name], m);
+    },
+  });
+
+  return { update, remove, react, refresh };
+}
+
+/** Users are looked up by resource name and cached for the session. */
+export function useUser(name?: string) {
+  return useQuery({
+    queryKey: ["user", name],
+    queryFn: () => api.getUser(name!),
+    enabled: !!name,
+    staleTime: 10 * 60_000,
+  });
+}
+
+export const displayName = (u?: User | null, fallback = "") => u?.displayName || u?.username || fallback;

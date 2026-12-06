@@ -1,0 +1,125 @@
+# Memos for Android
+
+A React Native (Expo) client for a self-hosted [Memos](https://github.com/usememos/memos) server, built for Android phones.
+Targets **Memos 26.x** (tested against `neosmemo/memos:stable`, version 26.11.3), which speaks the new unversioned API
+(`/memos.api.*` Connect procedures; the old `/api/v1` routes are gone).
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| Sign in | Connect to any server by address, sign in with username and password, sign up (when the server allows it), set up the first admin on a fresh server, or paste a personal access token |
+| Memos | Timeline grouped by day with pinned memos on top, infinite scroll, pull to refresh |
+| Writing | Markdown editor with task, tag, bold and code shortcuts; photo, camera and file attachments; location; links to other memos; visibility (Private, Workspace, Public, Space); placing a memo in a space |
+| Reading | Markdown rendering (headings, lists, tasks, quotes, code, tables, images, links), tappable checkboxes that update the memo, tappable tags, image viewer, open or share any attachment |
+| Actions | Edit, pin, copy text, copy a share link, archive or restore, delete |
+| Social | Comments, emoji reactions, the Explore feed of everyone's visible memos |
+| Organise | Search by text, tag and properties (open tasks, links, code, images, attachments, location, pinned); saved views (shortcuts) as chips on the home screen |
+| Calendar | Activity heatmap and a month calendar that opens any day |
+| Inbox | Comment and mention notifications, space invitations (join or decline), archive and delete |
+| Spaces | List, create, view a space's timeline and members, invite by username, leave or delete |
+| Library | Attachments library with filters and delete; archived memos |
+| Settings | Light, dark or system theme; default visibility; profile (name, photo, bio, email); password; access tokens; webhooks; member management for admins; sign out |
+
+Not included yet: instance-wide admin settings (storage, SSO providers, AI), the map view, and memo import. Use the web app for those.
+
+### How authentication works
+
+Memos access tokens are short-lived and refreshed through a browser cookie. On sign-in the app swaps the password
+session for a **personal access token** named `Memos mobile (Android)` and keeps it in the Android Keystore
+(`expo-secure-store`). Signing out revokes that token. You can see or revoke it in Settings > Access tokens.
+
+## Design
+
+The look is a fountain-pen notebook: blue-black ink on cool paper, with highlighter yellow reserved for tags and the
+selected state. Memo text is set in **Literata**, a serif designed for long reading. The interface uses **Atkinson
+Hyperlegible**. Touch targets are at least 48dp, every icon button has a spoken label, and all text meets WCAG 4.5:1
+contrast in both light and dark themes.
+
+## Run it on your phone
+
+Requirements: Node 22.13+ (or 24.3+ / 26+), the Memos server reachable from your phone (same Wi-Fi), and either Expo Go
+or an APK build.
+
+```bash
+npm install
+```
+
+### Quickest: Expo Go (development)
+
+```bash
+npx expo start
+```
+
+Install **Expo Go** from the Play Store and scan the QR code. In the app, enter your server as your computer's network
+address, for example `http://192.168.1.20:5230` (not `localhost`, which means the phone itself).
+
+### Install a real APK
+
+Option 1: GitHub Actions. Push to `main` on GitHub. The **Android APK** workflow
+([.github/workflows/android-apk.yml](.github/workflows/android-apk.yml)) builds an APK, which you can download from the run's
+Artifacts and install on the phone. It is signed with the debug key, which is fine for your own device.
+
+Option 2: Expo's cloud build service (needs a free Expo account):
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Option 3: build locally with Android Studio and the Android SDK installed:
+
+```bash
+npx expo run:android --variant release
+```
+
+The app allows plain `http://` connections (`usesCleartextTraffic`) so it can reach a Memos server on your home network
+without TLS.
+
+## Local test server
+
+[dev/docker-compose.yml](dev/docker-compose.yml) runs Memos in Docker, and [dev/seed.mjs](dev/seed.mjs) fills it with
+two accounts and sample memos: checklists, tags, code, a photo, a file, a location, comments, reactions, saved views, a
+space with an invitation, and an archived memo.
+
+```bash
+npm run dev:server
+```
+
+```bash
+npm run dev:seed
+```
+
+Sign in as `demo` / `demo-pass-123` (admin). The second account is `alex` / `alex-pass-123`. These are local test
+accounts only. To start over, run `docker compose -f dev/docker-compose.yml down -v` and repeat the two commands.
+
+You can also run the app in a browser against the test server:
+
+```bash
+npx expo start --web
+```
+
+## Project layout
+
+```text
+src/app/                 Screens (Expo Router, file-based)
+  sign-in.tsx            Server address, sign in, sign up, first-run setup
+  (app)/(tabs)/          Memos, Explore, Inbox, You
+  (app)/memo/[id].tsx    Memo with comments
+  (app)/compose.tsx      New and edit memo
+  (app)/…                Search, calendar, archived, attachments, views, spaces, settings
+src/components/          Markdown renderer, memo item, stream, attachments, heatmap, UI kit
+src/lib/api.ts           Typed Memos API client (Connect JSON over fetch)
+src/lib/auth.tsx         Session, sign-in, token storage
+src/lib/theme.ts         Palette, type scale, spacing
+dev/                     Docker Compose server, seed script, icon generator
+```
+
+## Scripts
+
+| Command | Does |
+| --- | --- |
+| `npm start` | Start the Expo dev server |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `npm run dev:server` | Start the local Memos server |
+| `npm run dev:seed` | Add sample data to it |
