@@ -60,7 +60,9 @@ address, for example `http://192.168.1.20:5230` (not `localhost`, which means th
 
 ### Install a real APK
 
-Option 1: GitHub Actions. Push to `main` on GitHub. The **Android APK** workflow
+Option 1: GitHub Actions. Download a signed APK from the repository's Releases page (see
+[Publishing a release](#publishing-a-release)), or build a test APK of any branch: on GitHub, open **Actions > Android APK
+> Run workflow** and pick the branch. The **Android APK** workflow
 ([.github/workflows/android-apk.yml](.github/workflows/android-apk.yml)) builds two APKs, which you can download from the run's
 Artifacts and install on the phone:
 

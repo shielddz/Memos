@@ -1,18 +1,16 @@
-# Builds two installable APKs on every push to main (and on demand):
+# Test builds, on demand: Actions > Android APK > Run workflow, then pick a branch.
+# Builds two installable APKs of that branch:
 # - memos-<version>-arm64.apk: 64-bit ARM only, for practically every phone (Pixel 7 and later need nothing else)
 # - memos-<version>-universal.apk: every CPU type, including older 32-bit phones and x86 emulators
 # Download one from the run's "Artifacts" section and open it on your phone.
-# The APK is signed with the default debug key, which is fine for sideloading
-# onto your own device; use `eas build` or your own keystore for a store release.
+# The APKs are signed with the default debug key, which is fine for testing on your own
+# device. Releases are built and signed with the release key by release.yml instead.
 name: Android APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
-# A new push to the same branch cancels the build still running for the previous one,
-# so only the latest commit's APKs get built.
+# Starting a new build of the same branch cancels the one still running.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
