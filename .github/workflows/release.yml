@@ -2,7 +2,8 @@
 #
 #   git tag v1.1.0 && git push origin v1.1.0
 #
-# The tag must match "version" in app.json. Both APKs (arm64 and universal) are signed
+# The tag must match "version" in app.json (the Android versionCode is derived from it in
+# app.config.ts). Both APKs (arm64 and universal) are signed
 # with the release key from the repository secrets and attached to the release:
 #   ANDROID_KEYSTORE_BASE64    the keystore file, base64-encoded
 #   ANDROID_KEYSTORE_PASSWORD  its password

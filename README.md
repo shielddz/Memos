@@ -129,8 +129,9 @@ in **Settings > Secrets and variables > Actions**:
 
 ### Each release
 
-1. In [app.json](app.json), raise `expo.version` (for example `1.0.0` to `1.1.0`) and `expo.android.versionCode` by
-   one. Android refuses to install an APK whose `versionCode` is lower than the installed one.
+1. In [app.json](app.json), raise `expo.version` (for example `1.0.0` to `1.1.0`). The Android `versionCode` is worked
+   out from it in [app.config.ts](app.config.ts) (`1.2.3` becomes `10203`), so it always goes up with the version, which
+   Android needs to install an update. Minor and patch numbers go up to 99.
 2. Commit, push, then tag that commit with the same version and push the tag:
 
    ```bash
