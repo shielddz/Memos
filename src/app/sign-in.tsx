@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInputInstance, View } f
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Eye, EyeOff, Server } from "lucide-react-native";
 import { Button, ErrorNote, Field, IconButton, T } from "@/components/ui";
-import { api, GeneralInstanceSetting, InstanceProfile, normalizeBaseUrl } from "@/lib/api";
+import { api, ApiError, GeneralInstanceSetting, hasScheme, InstanceProfile, normalizeBaseUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fonts, space, type, useTheme } from "@/lib/theme";
 
@@ -28,8 +28,26 @@ export default function SignIn() {
     setError(null);
     setBusy(true);
     try {
-      const base = normalizeBaseUrl(url);
-      const [profile, general] = await Promise.all([api.instanceProfile(base), api.generalInstanceSetting(base)]);
+      let base = normalizeBaseUrl(url);
+      let profile: InstanceProfile;
+      try {
+        profile = await api.instanceProfile(base);
+      } catch (e) {
+        // Only when no scheme was typed and https can't connect at all: retry over http,
+        // which is how most home-network servers (192.168.x.x:5230) are reached.
+        if (hasScheme(url) || !(e instanceof ApiError) || e.code !== "unavailable") throw e;
+        base = base.replace(/^https:/, "http:");
+        try {
+          profile = await api.instanceProfile(base);
+        } catch {
+          throw new ApiError(
+            `Can't reach ${url.trim()} over https or http. Check the address and that your phone is on the same network.`,
+            "unavailable",
+            0,
+          );
+        }
+      }
+      const general = await api.generalInstanceSetting(base);
       setServer({ url: base, profile, general });
       setUrl(base);
       setMode(profile.needsSetup ? "signUp" : "signIn");
@@ -84,7 +102,7 @@ export default function SignIn() {
           </T>
           <T variant="body" muted>
             {!server
-              ? "Enter the address of your self-hosted Memos server. On your phone, use your computer's network address, for example http://192.168.1.20:5230."
+              ? "Enter the address of your self-hosted Memos server. Without http:// or https://, the app tries https first. For a server on your home network, use your computer's network address, for example 192.168.1.20:5230."
               : setup
                 ? "This server has no accounts yet. The first account you create becomes the administrator."
                 : mode === "token"
@@ -99,7 +117,7 @@ export default function SignIn() {
               label="Server address"
               value={url}
               onChangeText={setUrl}
-              placeholder="http://192.168.1.20:5230"
+              placeholder="memos.example.com or 192.168.1.20:5230"
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}

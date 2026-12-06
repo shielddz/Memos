@@ -171,10 +171,13 @@ export const configureClient = (next: Session, onAuthLost?: () => void) => {
 
 export const getSession = () => session;
 
+export const hasScheme = (input: string) => /^https?:\/\//i.test(input.trim());
+
 export function normalizeBaseUrl(input: string) {
   let url = input.trim();
   if (!url) return "";
-  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+  // No scheme typed: assume https. The sign-in screen falls back to http for LAN servers.
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   return url.replace(/\/+$/, "");
 }
 
