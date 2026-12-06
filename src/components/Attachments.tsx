@@ -118,14 +118,7 @@ function ImageViewer({
   return (
     <Modal visible={!!attachment} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: "#05060D" }}>
-        {attachment && (
-          <Image
-            source={{ uri: attachmentUrl(attachment), headers: authHeaders() }}
-            contentFit="contain"
-            style={{ flex: 1 }}
-            accessibilityLabel={attachment.filename}
-          />
-        )}
+        {attachment && <FittedImage key={attachment.name} attachment={attachment} onBackdropPress={onClose} />}
         <View style={[styles.viewerBar, { top: insets.top + space.sm }]}>
           <IconButton icon={X} label="Close image" color="#FFFFFF" onPress={onClose} />
           {attachment && (
@@ -134,6 +127,43 @@ function ImageViewer({
         </View>
       </View>
     </Modal>
+  );
+}
+
+/**
+ * Shows the image at its fitted size so the empty space around it can be
+ * tapped to close the viewer, like the close button.
+ */
+function FittedImage({ attachment, onBackdropPress }: { attachment: Attachment; onBackdropPress: () => void }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const meta = attachment.mediaMetadata;
+  const [natural, setNatural] = useState(meta?.width && meta?.height ? { w: meta.width, h: meta.height } : null);
+  const scale = natural && box.w ? Math.min(box.w / natural.w, box.h / natural.h) : 0;
+  const fitted = scale ? { width: natural!.w * scale, height: natural!.h * scale } : null;
+
+  return (
+    <Pressable
+      accessible={false}
+      onPress={onBackdropPress}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+    >
+      {/* Swallows taps on the picture itself; until its size is known, taps fall through to the backdrop. */}
+      <Pressable
+        accessible={false}
+        pointerEvents={fitted ? "auto" : "none"}
+        onPress={() => {}}
+        style={fitted ?? StyleSheet.absoluteFill}
+      >
+        <Image
+          source={{ uri: attachmentUrl(attachment), headers: authHeaders() }}
+          contentFit="contain"
+          style={{ width: "100%", height: "100%" }}
+          accessibilityLabel={attachment.filename}
+          onLoad={(e) => setNatural({ w: e.source.width, h: e.source.height })}
+        />
+      </Pressable>
+    </Pressable>
   );
 }
 
