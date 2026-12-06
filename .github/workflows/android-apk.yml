@@ -11,6 +11,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push to the same branch cancels the build still running for the previous one,
+# so only the latest commit's APKs get built.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
